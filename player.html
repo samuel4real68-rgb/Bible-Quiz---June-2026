@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Bible Quiz — Join</title>
+<link href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=Lato:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --gold:#B8860B;--gold-l:#F0C040;--crimson:#7A1A1A;--sage:#2E5233;
+  --stone:#8C7B5E;--correct:#28A745;--wrong:#DC3545;
+}
+body{background:#0d0d0d;font-family:'Lato',sans-serif;color:#fff;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:1.5rem}
+.screen{display:none;width:100%;max-width:480px;flex-direction:column;align-items:center;text-align:center}
+.screen.active{display:flex}
+
+/* JOIN */
+.logo-sm{font-family:'IM Fell English',serif;font-size:1.8rem;color:var(--gold-l);margin-bottom:1.5rem}
+.input-group{display:flex;flex-direction:column;gap:1rem;width:100%}
+input{background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.15);border-radius:8px;padding:.9rem 1.1rem;color:#fff;font-size:1.1rem;font-family:'Lato',sans-serif;width:100%;outline:none;transition:border .2s}
+input::placeholder{color:rgba(255,255,255,.3)}
+input:focus{border-color:var(--gold)}
+.btn{width:100%;padding:1rem;border:none;border-radius:8px;font-family:'IM Fell English',serif;font-size:1.2rem;cursor:pointer;transition:all .2s;margin-top:.5rem}
+.btn-gold{background:linear-gradient(135deg,var(--gold),var(--gold-l));color:#1C1208;font-weight:700}
+.btn-gold:hover{transform:translateY(-2px);box-shadow:0 6px 20px rgba(184,134,11,.4)}
+.btn-gold:disabled{opacity:.5;transform:none;cursor:not-allowed}
+.error-msg{color:#ff6b6b;font-size:.88rem;margin-top:.5rem;min-height:1.2em}
+
+/* WAITING */
+#waiting{gap:1rem}
+.waiting-name{font-family:'IM Fell English',serif;font-size:2rem;color:var(--gold-l)}
+.pulse{width:60px;height:60px;border-radius:50%;background:rgba(240,192,64,.15);border:3px solid var(--gold-l);animation:pulse 1.5s ease-in-out infinite;margin:1rem auto}
+@keyframes pulse{0%,100%{transform:scale(1);opacity:.7}50%{transform:scale(1.15);opacity:1}}
+
+/* QUESTION PLAYER */
+#question-player{gap:0;width:100%;max-width:480px}
+.p-top{display:flex;justify-content:space-between;align-items:center;width:100%;margin-bottom:.75rem}
+.p-cat{background:var(--gold);color:#1C1208;padding:.2rem .7rem;border-radius:4px;font-size:.7rem;text-transform:uppercase;letter-spacing:.1em;font-weight:700}
+.p-timer{font-size:1.4rem;font-weight:900;color:var(--gold-l);min-width:2ch;text-align:right}
+.p-timer.urgent{color:#e21b3c;animation:urgentPulse .5s ease-in-out infinite}
+@keyframes urgentPulse{0%,100%{opacity:1}50%{opacity:.4}}
+.p-question{font-family:'IM Fell English',serif;font-size:1.15rem;line-height:1.5;color:#fff;margin-bottom:1.2rem;min-height:3em}
+.answer-btns{display:grid;grid-template-columns:1fr 1fr;gap:.7rem;width:100%}
+.ans-btn{border:none;border-radius:10px;padding:1.1rem .8rem;color:#fff;font-weight:900;font-size:1rem;cursor:pointer;transition:all .15s;display:flex;align-items:center;justify-content:center;gap:.5rem;min-height:80px;line-height:1.3;text-align:center}
+.ans-btn:active{transform:scale(.96)}
+.ans-btn:disabled{cursor:default}
+.ans-a{background:#e21b3c} .ans-b{background:#1368ce}
+.ans-c{background:#d89e00} .ans-d{background:#26890c}
+.ans-btn .ltr{width:28px;height:28px;border-radius:6px;background:rgba(0,0,0,.25);flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:.8rem}
+.ans-btn.selected{outline:4px solid #fff;transform:scale(.97)}
+.ans-btn.faded{opacity:.3}
+
+/* RESULT FLASH */
+#result-flash{gap:.8rem}
+.result-icon{font-size:5rem;animation:popIn .4s cubic-bezier(.175,.885,.32,1.275)}
+@keyframes popIn{from{transform:scale(0)}to{transform:scale(1)}}
+.result-points{font-family:'Lato',sans-serif;font-weight:900;font-size:2.5rem;color:var(--gold-l)}
+.result-total{font-size:.95rem;color:var(--stone)}
+
+/* WAITING NEXT */
+#waiting-next{gap:1rem}
+.next-anim{font-size:3rem;animation:pulse 1.5s ease-in-out infinite}
+
+/* GAME OVER PLAYER */
+#gameover-player{gap:.8rem}
+.final-rank{font-family:'IM Fell English',serif;font-size:4rem;color:var(--gold-l)}
+.final-label{color:var(--stone);font-size:.85rem;letter-spacing:.1em;text-transform:uppercase}
+.final-score{font-size:2rem;font-weight:900;color:#fff}
+</style>
+</head>
+<body>
+
+<!-- JOIN SCREEN -->
+<div class="screen active" id="join">
+  <div class="logo-sm">⛪ Bible Quiz</div>
+  <div class="input-group">
+    <input type="text" id="code-input" placeholder="Game PIN (6 digits)" maxlength="6" inputmode="numeric" pattern="[0-9]*"/>
+    <input type="text" id="name-input" placeholder="Your name" maxlength="20"/>
+    <button class="btn btn-gold" id="join-btn" onclick="joinGame()">Join Game →</button>
+  </div>
+  <div class="error-msg" id="join-error"></div>
+</div>
+
+<!-- WAITING IN LOBBY -->
+<div class="screen" id="waiting">
+  <div class="pulse"></div>
+  <div class="waiting-name" id="waiting-name">Welcome!</div>
+  <p style="color:var(--stone)">Waiting for the host to start…</p>
+  <p id="waiting-code" style="color:rgba(255,255,255,.3);font-size:.8rem;margin-top:.5rem"></p>
+</div>
+
+<!-- QUESTION -->
+<div class="screen" id="question-player">
+  <div class="p-top">
+    <span class="p-cat" id="p-cat">Moses</span>
+    <span class="p-timer" id="p-timer">20</span>
+  </div>
+  <div class="p-question" id="p-question"></div>
+  <div class="answer-btns" id="answer-btns"></div>
+</div>
+
+<!-- RESULT FLASH -->
+<div class="screen" id="result-flash">
+  <div class="result-icon" id="result-icon">✅</div>
+  <div class="result-points" id="result-points">+850</div>
+  <div class="result-total" id="result-total">Total: 0</div>
+</div>
+
+<!-- WAITING FOR NEXT -->
+<div class="screen" id="waiting-next">
+  <div class="next-anim">📖</div>
+  <p style="color:var(--stone)">Waiting for next question…</p>
+</div>
+
+<!-- GAME OVER PLAYER -->
+<div class="screen" id="gameover-player">
+  <p class="final-label">Your final rank</p>
+  <div class="final-rank" id="final-rank">#1</div>
+  <div class="final-score" id="final-score-p">0 pts</div>
+  <p style="color:var(--stone);font-size:.9rem;margin-top:1rem;font-style:italic" id="final-msg"></p>
+  <button class="btn btn-gold" style="margin-top:1.5rem" onclick="location.reload()">Play Again</button>
+</div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script>
+const socket = io();
+let myName = '';
+let myScore = 0;
+let currentCode = '';
+let currentQData = null;
+let answered = false;
+
+function show(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+// Allow Enter key
+document.getElementById('name-input').addEventListener('keydown', e => { if (e.key === 'Enter') joinGame(); });
+document.getElementById('code-input').addEventListener('keydown', e => { if (e.key === 'Enter') joinGame(); });
+
+function joinGame() {
+  const code = document.getElementById('code-input').value.trim();
+  const name = document.getElementById('name-input').value.trim();
+  document.getElementById('join-error').textContent = '';
+  if (!code || code.length < 6) { document.getElementById('join-error').textContent = 'Please enter the 6-digit Game PIN.'; return; }
+  if (!name) { document.getElementById('join-error').textContent = 'Please enter your name.'; return; }
+  document.getElementById('join-btn').disabled = true;
+  socket.emit('playerJoin', { code, name });
+}
+
+socket.on('joinError', ({ msg }) => {
+  document.getElementById('join-error').textContent = msg;
+  document.getElementById('join-btn').disabled = false;
+});
+
+socket.on('joinedGame', ({ name, code }) => {
+  myName = name;
+  currentCode = code;
+  document.getElementById('waiting-name').textContent = `You're in, ${name}! 🎉`;
+  document.getElementById('waiting-code').textContent = `PIN: ${code}`;
+  show('waiting');
+});
+
+socket.on('gameStarting', () => {
+  show('waiting');
+  document.querySelector('#waiting p').textContent = 'Get ready… Quiz is starting!';
+});
+
+const COLORS = ['ans-a','ans-b','ans-c','ans-d'];
+const LETTERS = ['A','B','C','D'];
+
+socket.on('question', (data) => {
+  currentQData = data;
+  answered = false;
+  document.getElementById('p-cat').textContent = data.cat;
+  document.getElementById('p-question').textContent = data.q;
+  document.getElementById('p-timer').textContent = '20';
+  document.getElementById('p-timer').classList.remove('urgent');
+
+  const btns = document.getElementById('answer-btns');
+  btns.innerHTML = data.options.map((o, i) =>
+    `<button class="ans-btn ${COLORS[i]}" onclick="answer(${i})">
+      <span class="ltr">${LETTERS[i]}</span>${o}
+    </button>`
+  ).join('');
+  show('question-player');
+});
+
+socket.on('timer', ({ timeLeft }) => {
+  const el = document.getElementById('p-timer');
+  el.textContent = timeLeft;
+  if (timeLeft <= 5) el.classList.add('urgent');
+  else el.classList.remove('urgent');
+});
+
+function answer(idx) {
+  if (answered) return;
+  answered = true;
+  socket.emit('playerAnswer', { code: currentCode, answerIndex: idx });
+
+  // Dim unselected
+  document.querySelectorAll('.ans-btn').forEach((b, i) => {
+    b.disabled = true;
+    if (i === idx) b.classList.add('selected');
+    else b.classList.add('faded');
+  });
+}
+
+socket.on('answerResult', ({ correct, points, totalScore }) => {
+  myScore = totalScore;
+  document.getElementById('result-icon').textContent = correct ? '✅' : '❌';
+  document.getElementById('result-points').textContent = correct ? `+${points.toLocaleString()}` : 'No points';
+  document.getElementById('result-points').style.color = correct ? 'var(--gold-l)' : '#ff6b6b';
+  document.getElementById('result-total').textContent = `Total: ${totalScore.toLocaleString()} pts`;
+  show('result-flash');
+});
+
+socket.on('reveal', () => {
+  setTimeout(() => show('waiting-next'), 800);
+});
+
+socket.on('gameOver', ({ leaderboard }) => {
+  const me = leaderboard.find(p => p.name === myName);
+  if (me) {
+    document.getElementById('final-rank').textContent = `#${me.rank}`;
+    document.getElementById('final-score-p').textContent = `${me.score.toLocaleString()} pts`;
+    const msgs = {1:'👑 Champion! Well done!', 2:'🥈 Runner-up — great effort!', 3:'🥉 Third place — brilliant!'};
+    document.getElementById('final-msg').textContent = msgs[me.rank] || 'Thanks for playing — well done!';
+  }
+  show('gameover-player');
+});
+
+socket.on('hostLeft', () => {
+  alert('The host ended the game.');
+  location.reload();
+});
+</script>
+</body>
+</html>
